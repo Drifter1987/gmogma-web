@@ -1395,6 +1395,53 @@ kbd {
   color: var(--text);
 }
 
+/* ---- prototype interactions ---------------------------------------------- */
+.proto-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.proto-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 2px;
+  border-radius: 9px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.proto-grip {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 26px;
+  flex: none;
+  color: var(--faint);
+  cursor: grab;
+  touch-action: none;
+}
+
+.proto-grip:active {
+  cursor: grabbing;
+}
+
+.proto-trigger {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--iris-soft);
+  color: var(--iris-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.proto-row .select-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* ---- tool pill ---------------------------------------------------------- */
 .tool-pill {
   position: absolute;

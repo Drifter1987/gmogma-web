@@ -129,6 +129,7 @@ export function pushVersion(file, label) {
 export async function init() {
   const { files, settings } = await Persist.loadAll();
   state.files = (files || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  for (const file of state.files) normalizeLinks(file);
   if (settings) state.settings = { ...DEFAULT_SETTINGS, ...settings };
   state.ui.tab = state.settings.homeView || 'recents';
   state.ui.layout = state.settings.homeLayout || 'grid';
@@ -354,6 +355,7 @@ export function emptyTrash() {
 export function openFile(id) {
   const file = getFile(id);
   if (!file) return;
+  normalizeLinks(file);
   state.fileId = id;
   state.pageId = file.pages[0] ? file.pages[0].id : null;
   state.selection = [];
@@ -1064,19 +1066,69 @@ export function componentList() {
 
 /* --------------------------------------------------------------- prototype */
 
-export function linkFrames(fromId, toId) {
+/* --------------------------------------------------------------- prototype */
+
+/** Every interaction a frame or hotspot carries, in the order it was added. */
+export function interactionsFor(fromId) {
+  const file = activeFile();
+  if (!file) return [];
+  return (file.links || []).filter((link) => link.from === fromId);
+}
+
+/** Older files hold one bare link per frame: give each a row of its own. */
+function normalizeLinks(file) {
+  if (!file) return;
+  if (!Array.isArray(file.links)) file.links = [];
+  for (const link of file.links) {
+    if (!link.id) link.id = uid('link');
+    if (!link.trigger) link.trigger = 'click';
+  }
+}
+
+export function addInteraction(fromId, toId) {
+  const file = activeFile();
+  if (!file || !toId) return null;
+  const link = { id: uid('link'), from: fromId, to: toId, trigger: 'click' };
+  commit('Add interaction', () => {
+    file.links = [...(file.links || []), link];
+  });
+  return link;
+}
+
+export function setInteractionTarget(id, toId) {
+  const file = activeFile();
+  if (!file || !toId) return;
+  commit('Change interaction', () => {
+    const link = (file.links || []).find((entry) => entry.id === id);
+    if (link) link.to = toId;
+  });
+}
+
+export function removeInteraction(id) {
   const file = activeFile();
   if (!file) return;
-  commit('Link frames', () => {
-    file.links = (file.links || []).filter((link) => link.from !== fromId);
-    if (toId) file.links.push({ from: fromId, to: toId });
+  commit('Remove interaction', () => {
+    file.links = (file.links || []).filter((link) => link.id !== id);
+  });
+}
+
+export function setInteractionOrder(fromId, orderedIds) {
+  const file = activeFile();
+  if (!file) return;
+  const links = file.links || [];
+  const mine = links.filter((link) => link.from === fromId);
+  if (!mine.length) return;
+  const ordered = (orderedIds || [])
+    .map((id) => mine.find((link) => link.id === id))
+    .filter(Boolean);
+  for (const link of mine) if (!ordered.includes(link)) ordered.push(link);
+  commit('Reorder interactions', () => {
+    file.links = [...links.filter((link) => link.from !== fromId), ...ordered];
   });
 }
 
 export function linkFor(frameId) {
-  const file = activeFile();
-  if (!file) return null;
-  return (file.links || []).find((link) => link.from === frameId) || null;
+  return interactionsFor(frameId)[0] || null;
 }
 
 /* ----------------------------------------------------------------- versions */

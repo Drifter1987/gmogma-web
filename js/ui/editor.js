@@ -185,17 +185,12 @@ export function mountEditor(root) {
       return;
     }
     const frame = layers[0];
-    const link = store.linkFor(frame.id);
-    if (!link) {
-      canvasCtl.setLinkLines(null);
-      return;
+    const lines = [];
+    for (const link of store.interactionsFor(frame.id)) {
+      const target = Model.findLayer(page, link.to);
+      if (target) lines.push({ a: Geo.layerCenter(frame), b: Geo.layerCenter(target) });
     }
-    const target = Model.findLayer(page, link.to);
-    if (!target) {
-      canvasCtl.setLinkLines(null);
-      return;
-    }
-    canvasCtl.setLinkLines([{ a: Geo.layerCenter(frame), b: Geo.layerCenter(target) }]);
+    canvasCtl.setLinkLines(lines.length ? lines : null);
   }
 
   /* --------------------------------------------------------------------- menu */

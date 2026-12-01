@@ -29,6 +29,7 @@ import { formatBytes } from '../core/utils.js';
 
 let gestureTimer = null;
 let gestureLabel = null;
+let protoDrag = { id: null };
 
 function flushGesture() {
   clearTimeout(gestureTimer);
@@ -74,6 +75,7 @@ export function createInspector(container, options = {}) {
       align: one && one.text ? one.text.align : null,
       styles: file ? (file.styles || []).length : 0,
       exportSettings: file ? JSON.stringify(file.exportSettings || {}) : '',
+      links: file ? JSON.stringify(file.links || []) : '',
       palette: JSON.stringify(store.state.settings.palette || []),
     });
     if (nextSignature !== signature) {
@@ -737,23 +739,95 @@ export function createInspector(container, options = {}) {
 
     /* ---- prototype */
     const frames = collectFrames(page, file);
+    const interactionTargets = frameLayer ? frames.filter((frame) => frame.id !== frameLayer.id) : [];
+    const interactions = frameLayer ? store.interactionsFor(frameLayer.id) : [];
     const protoSection =
       frameLayer && frames.length > 1
         ? section('Prototype', [
-            selectField(
-              'link',
-              [{ label: 'No link', value: '' }].concat(
-                frames.filter((frame) => frame.id !== frameLayer.id).map((frame) => ({ label: frame.name, value: frame.id })),
-              ),
-              (store.linkFor(frameLayer.id) || {}).to || '',
-              (value) => {
-                store.linkFrames(frameLayer.id, value || null);
+            interactions.length
+              ? el('div', { class: 'proto-list' }, interactions.map((link) => interactionRow(link)))
+              : el('p', { class: 'insp-note', text: 'None' }),
+            el('button', {
+              class: 'btn subtle wide',
+              type: 'button',
+              text: 'Add interaction',
+              disabled: !interactionTargets.length,
+              onclick: () => {
+                if (!interactionTargets.length || !frameLayer) return;
+                store.addInteraction(frameLayer.id, interactionTargets[0].id);
                 if (options.onLinksChanged) options.onLinksChanged();
+                refresh();
               },
-            ),
-            el('p', { class: 'insp-note', text: 'A tap anywhere in this frame advances to the linked frame in Present.' }),
+            }),
+            el('p', { class: 'insp-note', text: 'The first interaction whose trigger fires wins in Present.' }),
           ])
         : null;
+
+    function interactionRow(link) {
+      return el('div', { class: 'proto-row', dataset: { link: link.id } }, [
+        el('button', {
+          class: 'proto-grip',
+          type: 'button',
+          'aria-label': 'Drag to reorder',
+          onpointerdown: (event) => startInteractionDrag(event, link.id),
+        }, [icon('more', 13)]),
+        el('span', { class: 'proto-trigger', text: link.trigger === 'click' ? 'Click' : link.trigger }),
+        selectField(
+          `link-${link.id}`,
+          interactionTargets.map((frame) => ({ label: frame.name, value: frame.id })),
+          link.to,
+          (value) => {
+            if (!value) return;
+            store.setInteractionTarget(link.id, value);
+            if (options.onLinksChanged) options.onLinksChanged();
+            refresh();
+          },
+        ),
+        iconButton('trash', {
+          title: 'Remove interaction',
+          size: 14,
+          onClick: () => {
+            store.removeInteraction(link.id);
+            if (options.onLinksChanged) options.onLinksChanged();
+            refresh();
+          },
+        }),
+      ]);
+    }
+
+    function startInteractionDrag(event, linkId) {
+      event.preventDefault();
+      protoDrag.id = linkId;
+      window.addEventListener('pointermove', onInteractionDrag);
+      window.addEventListener('pointerup', endInteractionDrag, { once: true });
+    }
+
+    function onInteractionDrag(event) {
+      if (!protoDrag.id) return;
+      const rows = [...container.querySelectorAll('.proto-row')];
+      const dragged = rows.find((node) => node.dataset.link === protoDrag.id);
+      if (!dragged) return;
+      for (const node of rows) {
+        if (node === dragged) continue;
+        const rect = node.getBoundingClientRect();
+        if (event.clientY < rect.top || event.clientY > rect.bottom) continue;
+        const after = event.clientY > rect.top + rect.height / 2;
+        if (after) dragged.parentElement.insertBefore(dragged, node.nextSibling);
+        else dragged.parentElement.insertBefore(dragged, node);
+        break;
+      }
+    }
+
+    function endInteractionDrag() {
+      window.removeEventListener('pointermove', onInteractionDrag);
+      const draggedId = protoDrag.id;
+      protoDrag.id = null;
+      if (!draggedId || !frameLayer) return;
+      const order = [...container.querySelectorAll('.proto-row')].map((node) => node.dataset.link);
+      store.setInteractionOrder(frameLayer.id, order);
+      if (options.onLinksChanged) options.onLinksChanged();
+      refresh();
+    }
 
     /* ---- export */
     const exportTargets = layers.length ? layers : (frames[0] ? [frames[0]] : []);

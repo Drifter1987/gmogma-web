@@ -38,7 +38,8 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
   image fills with crop and mode; strokes with solid or dashed styles and
   round or square caps; drop shadows and layer blur; typography with family,
   weight, size, line height, tracking and three sizing modes; auto layout for
-  frames; prototype links; export controls; reusable colour and text styles.
+  frames; prototype interactions (several per frame, reordered by dragging);
+  export controls; reusable colour and text styles.
 - A shared colour palette: colours saved and named in Settings, then applied to
   the selection from the inspector of any file.
 - Undo and redo across every action, coalesced so one drag is one step.
