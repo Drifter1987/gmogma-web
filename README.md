@@ -27,7 +27,8 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
   photo picker; sticky notes, freehand pen strokes and connector arrows on
   boards.
 - Move, resize from the corners, rotate from the handle, flip horizontally or
-  vertically. Snapping to layer edges and centres with coral guides.
+  vertically. Snapping to layer edges, frame edges and guides with coral
+  guidelines, and to whole points, each kind switched on or off in Settings.
 - Multi-select by marquee or shift-click, group and ungroup, align, distribute,
   and tidy a selection into a grid.
 - Layers panel: pages (add, rename, duplicate, delete, reorder) and a nested

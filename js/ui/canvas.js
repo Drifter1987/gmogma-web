@@ -30,6 +30,7 @@ export function createCanvasController(options) {
   let drag = null;
   let marquee = null;
   let snapGuides = null;
+  let lastSnapKey = '';
   let hoverId = null;
   let linkLines = null;
   let spaceDown = false;
@@ -240,6 +241,15 @@ export function createCanvasController(options) {
     return set;
   }
 
+  /** Ticks the device once for each new snap line, where the browser offers it. */
+  function tickSnap(guides) {
+    const key = guides.map((guide) => `${guide.axis}${Math.round(guide.pos)}`).join('|');
+    if (key === lastSnapKey) return;
+    lastSnapKey = key;
+    if (!key || !navigator.vibrate) return;
+    navigator.vibrate(6);
+  }
+
   /* --------------------------------------------------------------- gestures */
 
   function beginMove(startPage) {
@@ -252,7 +262,7 @@ export function createCanvasController(options) {
       layers,
       applied: { x: 0, y: 0 },
       startBox: Geo.boundsOfLayers(layers),
-      targets: snapTargets(excludedSetFrom(layers)),
+      targets: store.state.settings.snapLayers ? snapTargets(excludedSetFrom(layers)) : [],
     };
   }
 
@@ -476,19 +486,69 @@ export function createCanvasController(options) {
         let dx = point.x - drag.start.x;
         let dy = point.y - drag.start.y;
         snapGuides = null;
-        if (store.state.settings.snap && !event.altKey) {
-          const moving = { x: drag.startBox.x + dx, y: drag.startBox.y + dy, w: drag.startBox.w, h: drag.startBox.h };
-          const snapped = Geo.snapBox(moving, drag.targets, 6 / view.zoom);
-          dx += snapped.dx;
-          dy += snapped.dy;
-          snapGuides = snapped.guides.length ? snapped.guides : null;
+        const prefs = store.state.settings;
+        let snappedX = false;
+        let snappedY = false;
+
+        if (!event.altKey) {
+          const moving = {
+            x: drag.startBox.x + dx,
+            y: drag.startBox.y + dy,
+            w: drag.startBox.w,
+            h: drag.startBox.h,
+          };
+          const threshold = 6 / view.zoom;
+          const candidatesX = [];
+          const candidatesY = [];
+
+          if (prefs.snapLayers && drag.targets.length) {
+            const boxSnap = Geo.snapBox(moving, drag.targets, threshold);
+            if (boxSnap.dx) candidatesX.push({ d: boxSnap.dx, guide: boxSnap.guides.find((g) => g.axis === 'x') });
+            if (boxSnap.dy) candidatesY.push({ d: boxSnap.dy, guide: boxSnap.guides.find((g) => g.axis === 'y') });
+          }
+          if (prefs.snapGuides) {
+            const guideSnap = Geo.snapBoxToGuides(moving, store.activeFile().guides || [], threshold);
+            if (guideSnap.dx) candidatesX.push({ d: guideSnap.dx, guide: guideSnap.guides.find((g) => g.axis === 'x') });
+            if (guideSnap.dy) candidatesY.push({ d: guideSnap.dy, guide: guideSnap.guides.find((g) => g.axis === 'y') });
+          }
+
+          const closest = (list) =>
+            list.reduce((best, entry) => (!best || Math.abs(entry.d) < Math.abs(best.d) ? entry : best), null);
+          const chosenX = closest(candidatesX);
+          const chosenY = closest(candidatesY);
+          const lines = [];
+
+          if (chosenX) {
+            dx += chosenX.d;
+            snappedX = true;
+            if (chosenX.guide) lines.push(chosenX.guide);
+          }
+          if (chosenY) {
+            dy += chosenY.d;
+            snappedY = true;
+            if (chosenY.guide) lines.push(chosenY.guide);
+          }
+          snapGuides = lines.length ? lines : null;
         }
+
+        if (prefs.snapPixel) {
+          if (!snappedX) {
+            const nextX = drag.startBox.x + dx;
+            dx += Math.round(nextX) - nextX;
+          }
+          if (!snappedY) {
+            const nextY = drag.startBox.y + dy;
+            dy += Math.round(nextY) - nextY;
+          }
+        }
+
         const deltaX = dx - drag.applied.x;
         const deltaY = dy - drag.applied.y;
         if (deltaX || deltaY) {
           for (const layer of drag.layers) Model.shiftTree(layer, deltaX, deltaY);
           drag.applied = { x: dx, y: dy };
         }
+        tickSnap(snapGuides || []);
         store.touch();
         redraw();
         break;
@@ -500,6 +560,16 @@ export function createCanvasController(options) {
         if (event.shiftKey) {
           const ratio = drag.startBox.w / (drag.startBox.h || 1);
           box.h = Math.max(1, box.w / ratio);
+        }
+        if (store.state.settings.snapPixel) {
+          const left = Math.round(box.x);
+          const top = Math.round(box.y);
+          box = {
+            x: left,
+            y: top,
+            w: Math.max(1, Math.round(box.x + box.w) - left),
+            h: Math.max(1, Math.round(box.y + box.h) - top),
+          };
         }
         for (const layer of drag.layers) {
           if (drag.layers.length === 1) {

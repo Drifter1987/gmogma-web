@@ -291,6 +291,34 @@ export function snapBox(box, targets, threshold = 6) {
   return { dx: bestV ? bestV.d : 0, dy: bestH ? bestH.d : 0, guides };
 }
 
+/**
+ * Snap a dragged box to the file's guides only: guides are lines, so they pull
+ * the box's edges or its centre onto them without touching w or h.
+ */
+export function snapBoxToGuides(box, guides, threshold = 6) {
+  const selfV = [box.x, box.x + box.w / 2, box.x + box.w];
+  const selfH = [box.y, box.y + box.h / 2, box.y + box.h];
+  let bestV = null;
+  let bestH = null;
+
+  for (const guide of guides || []) {
+    const candidates = guide.axis === 'x' ? selfV : selfH;
+    for (const candidate of candidates) {
+      const d = guide.pos - candidate;
+      if (Math.abs(d) > threshold) continue;
+      const current = guide.axis === 'x' ? bestV : bestH;
+      if (current && Math.abs(current.d) <= Math.abs(d)) continue;
+      if (guide.axis === 'x') bestV = { d, pos: guide.pos };
+      else bestH = { d, pos: guide.pos };
+    }
+  }
+
+  const lines = [];
+  if (bestV) lines.push({ axis: 'x', pos: bestV.pos, from: box.y, to: box.y + box.h });
+  if (bestH) lines.push({ axis: 'y', pos: bestH.pos, from: box.x, to: box.x + box.w });
+  return { dx: bestV ? bestV.d : 0, dy: bestH ? bestH.d : 0, guides: lines };
+}
+
 /* ------------------------------------------------------- align and distribute */
 
 export const ALIGN_MODES = ['left', 'hcenter', 'right', 'top', 'vcenter', 'bottom'];

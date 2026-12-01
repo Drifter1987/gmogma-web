@@ -101,8 +101,15 @@ export function openSettingsSheet() {
       el('header', { class: 'insp-head' }, [el('h3', { text: 'Canvas' })]),
       el('div', { class: 'insp-body' }, [
         toggleRow('Show pixel grid when zoomed in', 'showGrid'),
-        toggleRow('Snap to layers', 'snap'),
         toggleRow('Show rulers', 'showRulers'),
+      ]),
+    ]),
+    el('section', { class: 'insp' }, [
+      el('header', { class: 'insp-head' }, [el('h3', { text: 'Snapping' })]),
+      el('div', { class: 'insp-body' }, [
+        toggleRow('Snap to layers and frames', 'snapLayers'),
+        toggleRow('Snap to guides', 'snapGuides'),
+        toggleRow('Snap to pixel grid', 'snapPixel'),
       ]),
     ]),
     el('section', { class: 'insp' }, [

@@ -927,7 +927,7 @@ export function createInspector(container, options = {}) {
           }),
         ]),
         toggle('grid', !!store.state.settings.showGrid, (value) => store.updateSettings({ showGrid: value }), 'Pixel grid'),
-        toggle('snap', !!store.state.settings.snap, (value) => store.updateSettings({ snap: value }), 'Snapping'),
+        toggle('snap', !!store.state.settings.snapLayers, (value) => store.updateSettings({ snapLayers: value }), 'Snapping'),
         toggle('rulers', !!store.state.settings.showRulers, (value) => store.updateSettings({ showRulers: value }), 'Rulers'),
         (file.guides || []).length
           ? el('button', {
