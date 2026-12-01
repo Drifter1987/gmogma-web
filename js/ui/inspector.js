@@ -74,6 +74,7 @@ export function createInspector(container, options = {}) {
       align: one && one.text ? one.text.align : null,
       styles: file ? (file.styles || []).length : 0,
       exportSettings: file ? JSON.stringify(file.exportSettings || {}) : '',
+      palette: JSON.stringify(store.state.settings.palette || []),
     });
     if (nextSignature !== signature) {
       signature = nextSignature;
@@ -198,6 +199,27 @@ export function createInspector(container, options = {}) {
     }
     if (/^#[0-9a-f]{8}$/i.test(value)) return value.slice(0, 7);
     return '#ffffff';
+  }
+
+  /** The saved colours, one tap from the fill colour of the selection. */
+  function paletteStrip() {
+    return el('div', { class: 'insp-row' }, [
+      label('Palette'),
+      el('div', { class: 'style-row' }, (store.state.settings.palette || []).map((entry) =>
+        el('button', {
+          class: 'style-chip',
+          type: 'button',
+          title: `Apply ${entry.name}`,
+          onclick: () => {
+            store.changeLayers('Fill colour', ids, { fill: { color: entry.color } });
+            refresh();
+          },
+        }, [
+          el('span', { class: 'style-dot', style: { background: entry.color } }),
+          el('span', { text: entry.name }),
+        ]),
+      )),
+    ]);
   }
 
   /* ------------------------------------------------------------------ build */
@@ -380,6 +402,7 @@ export function createInspector(container, options = {}) {
             },
           )
         : null,
+      layers.length && (store.state.settings.palette || []).length ? paletteStrip() : null,
       fillType === 'gradient' && one ? gradientControls() : null,
       fillType === 'image' && one ? imageControls() : null,
     ]);

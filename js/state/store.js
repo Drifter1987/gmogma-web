@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = {
   snapGuides: true,
   snapPixel: true,
   showRulers: false,
+  palette: [],
   homeView: 'recents',
   homeSort: 'edited',
   homeLayout: 'grid',
@@ -1108,6 +1109,34 @@ export function updateSettings(patch) {
   if (patch.homeLayout) state.ui.layout = patch.homeLayout;
   if (patch.homeSort) state.ui.sort = patch.homeSort;
   emit('settings');
+}
+
+/* ------------------------------------------------------------------ palette */
+
+export function addPaletteColor(color) {
+  const palette = [...(state.settings.palette || [])];
+  const entry = {
+    id: uid('colour'),
+    name: `Colour ${palette.length + 1}`,
+    color: color || '#7b61ff',
+  };
+  palette.push(entry);
+  updateSettings({ palette });
+  return entry;
+}
+
+export function renamePaletteColor(id, name) {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) return;
+  updateSettings({
+    palette: (state.settings.palette || []).map((entry) =>
+      entry.id === id ? { ...entry, name: trimmed } : entry,
+    ),
+  });
+}
+
+export function removePaletteColor(id) {
+  updateSettings({ palette: (state.settings.palette || []).filter((entry) => entry.id !== id) });
 }
 
 /* --------------------------------------------------------------------- misc */

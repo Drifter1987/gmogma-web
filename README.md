@@ -38,6 +38,8 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
   round or square caps; drop shadows and layer blur; typography with family,
   weight, size, line height, tracking and three sizing modes; auto layout for
   frames; prototype links; export controls; reusable colour and text styles.
+- A shared colour palette: colours saved and named in Settings, then applied to
+  the selection from the inspector of any file.
 - Undo and redo across every action, coalesced so one drag is one step.
 - Copy, cut, paste and duplicate, plus z-order commands.
 - Pixel grid past 400 %, rulers, and guides dragged out from them (saved with

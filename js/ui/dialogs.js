@@ -80,6 +80,60 @@ export function openSettingsSheet() {
     return wrap;
   };
 
+  const paletteList = el('div', { class: 'stack' });
+  const palettePicker = el('input', { type: 'color', class: 'color-input', value: '#7b61ff' });
+
+  function renderPalette() {
+    paletteList.innerHTML = '';
+    const entries = store.state.settings.palette || [];
+    if (!entries.length) {
+      paletteList.append(
+        el('p', { class: 'insp-note', text: 'Saved colours appear in the properties sheet of every file.' }),
+      );
+    }
+    for (const entry of entries) {
+      paletteList.append(
+        el('div', { class: 'insp-row between' }, [
+          el('div', { class: 'style-chip' }, [
+            el('span', { class: 'style-dot', style: { background: entry.color } }),
+            el('span', { text: entry.name }),
+          ]),
+          el('div', { class: 'insp-iconrow' }, [
+            iconButton('pencil', {
+              title: `Rename ${entry.name}`,
+              size: 15,
+              onClick: async () => {
+                const name = await promptDialog({
+                  title: 'Rename colour',
+                  label: 'Name',
+                  value: entry.name,
+                });
+                if (!name) return;
+                store.renamePaletteColor(entry.id, name);
+                renderPalette();
+              },
+            }),
+            iconButton('trash', {
+              title: `Remove ${entry.name}`,
+              size: 15,
+              onClick: () => {
+                store.removePaletteColor(entry.id);
+                renderPalette();
+              },
+            }),
+          ]),
+        ]),
+      );
+    }
+  }
+  renderPalette();
+
+  const addPaletteColour = () => {
+    store.addPaletteColor(palettePicker.value);
+    renderPalette();
+    toast('Saved to the palette');
+  };
+
   const storageRow = el('p', { class: 'insp-note', text: 'Measuring…' });
   storageEstimate().then(({ usage, quota }) => {
     const files = store.state.files.length;
@@ -137,6 +191,22 @@ export function openSettingsSheet() {
             { label: 'List', value: 'list' },
           ]),
         ]),
+      ]),
+    ]),
+    el('section', { class: 'insp' }, [
+      el('header', { class: 'insp-head' }, [el('h3', { text: 'Palette' })]),
+      el('div', { class: 'insp-body' }, [
+        paletteList,
+        el('div', { class: 'insp-row between' }, [
+          el('span', { class: 'insp-label', text: 'Add colour' }),
+          palettePicker,
+        ]),
+        el('button', {
+          class: 'btn subtle wide',
+          type: 'button',
+          text: 'Add to palette',
+          onclick: addPaletteColour,
+        }),
       ]),
     ]),
     el('section', { class: 'insp' }, [
