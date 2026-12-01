@@ -1095,6 +1095,9 @@ function normalizeLinks(file) {
     if (!link.transition) link.transition = 'instant';
     if (link.duration == null) link.duration = 0.3;
     if (!link.easing) link.easing = 'ease-out';
+    if (link.overlay == null) link.overlay = false;
+    if (!link.position) link.position = 'center';
+    if (link.dim == null) link.dim = true;
   }
 }
 
@@ -1110,6 +1113,9 @@ export function addInteraction(fromId, toId) {
     transition: 'instant',
     duration: 0.3,
     easing: 'ease-out',
+    overlay: false,
+    position: 'center',
+    dim: true,
   };
   commit('Add interaction', () => {
     file.links = [...(file.links || []), link];

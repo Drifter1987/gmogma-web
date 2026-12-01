@@ -784,6 +784,12 @@ export function createInspector(container, options = {}) {
       { label: 'Ease out', value: 'ease-out' },
       { label: 'Ease both', value: 'ease-in-out' },
     ];
+    const OVERLAY_POSITIONS = [
+      { label: 'Top left', value: 'top-left' },
+      { label: 'Top centre', value: 'top-center' },
+      { label: 'Centre', value: 'center' },
+      { label: 'Bottom sheet', value: 'bottom-sheet' },
+    ];
 
     function linkById(id) {
       const file = store.activeFile();
@@ -874,6 +880,33 @@ export function createInspector(container, options = {}) {
               ),
             ])
           : null,
+        el('div', { class: 'proto-line' }, [
+          selectField(
+            `open-${link.id}`,
+            [
+              { label: 'Replace frame', value: 'replace' },
+              { label: 'Open as overlay', value: 'overlay' },
+            ],
+            live.overlay ? 'overlay' : 'replace',
+            (value) => patchLink(link.id, { overlay: value === 'overlay' }),
+          ),
+          live.overlay
+            ? selectField(
+                `place-${link.id}`,
+                OVERLAY_POSITIONS,
+                live.position || 'center',
+                (value) => patchLink(link.id, { position: value }),
+              )
+            : null,
+          live.overlay
+            ? toggle(
+                `dim-${link.id}`,
+                live.dim !== false,
+                (value) => patchLink(link.id, { dim: value }),
+                'Dim',
+              )
+            : null,
+        ]),
       ]);
     }
 

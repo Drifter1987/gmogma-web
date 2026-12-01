@@ -1,8 +1,7 @@
 /**
- * Present mode: the selected frame full screen. A tap fires the frame's first
- * click interaction, a drag of more than 40 pt its first drag interaction and a
- * delay its first delayed one, each animating through its own transition; a
- * two-finger tap goes back.
+ * Present mode: the selected frame full screen. An interaction either replaces the
+ * frame or opens its target as an overlay at a chosen position, over a scrim, with
+ * a tap outside closing it. Taps, drags, waits and two-finger taps drive it.
  */
 import { el } from './dom.js';
 import * as store from '../state/store.js';
@@ -23,6 +22,8 @@ const DIRECTION = {
   'slide-down': [0, 1],
 };
 
+const MARGIN = 24;
+
 function prefersReducedMotion() {
   return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
@@ -39,6 +40,7 @@ export function openPresent(startFrameId) {
   let timer = null;
   let press = null;
   const history = [];
+  const overlays = [];
 
   const stage = el('div', { class: 'present-stage' });
   const overlay = el('div', { class: 'present' }, [
@@ -47,36 +49,56 @@ export function openPresent(startFrameId) {
       el('span', { class: 'present-name' }),
       el('button', { class: 'btn ghost', type: 'button', text: 'Exit', onclick: () => close() }),
     ]),
-    el('div', { class: 'present-hint', text: 'Tap, drag or wait to continue · two-finger tap to go back' }),
+    el('div', {
+      class: 'present-hint',
+      text: 'Tap, drag or wait to continue · two-finger tap closes the overlay or goes back',
+    }),
   ]);
   document.body.append(overlay);
 
   /* ------------------------------------------------------------ interactions */
 
-  function interactions() {
-    const frame = frames[index];
+  function interactionsFor(frame) {
     return frame ? store.interactionsFor(frame.id) : [];
   }
 
-  function firstInteraction(trigger) {
-    return interactions().find((link) => (link.trigger || 'click') === trigger) || null;
+  function firstInteraction(frame, trigger) {
+    return interactionsFor(frame).find((link) => (link.trigger || 'click') === trigger) || null;
+  }
+
+  function topFrame() {
+    return overlays.length ? overlays[overlays.length - 1].frame : frames[index];
   }
 
   function follow(link) {
+    if (!link) return false;
+
+    if (link.overlay) {
+      const frame = frames.find((entry) => entry.id === link.to);
+      if (!frame) return false;
+      overlays.push({ frame, link });
+      draw(null);
+      return true;
+    }
+
     const target = frames.findIndex((frame) => frame.id === link.to);
     if (target < 0) return false;
+    overlays.length = 0;
     go(target, link);
     return true;
   }
 
   function advanceTap() {
-    const link = firstInteraction('click');
+    const frame = topFrame();
+    const link = firstInteraction(frame, 'click');
     if (link && follow(link)) return;
+    if (overlays.length) return;
     if (index + 1 < frames.length) go(index + 1, null);
   }
 
   function advanceDrag() {
-    const link = firstInteraction('drag');
+    const frame = topFrame();
+    const link = firstInteraction(frame, 'drag');
     if (link && follow(link)) return;
     advanceTap();
   }
@@ -84,7 +106,11 @@ export function openPresent(startFrameId) {
   function scheduleDelay() {
     clearTimeout(timer);
     timer = null;
-    const link = firstInteraction('delay');
+    const frame = topFrame();
+    if (!frame) return;
+    const link = interactionsFor(frame).find(
+      (entry) => entry.trigger === 'delay' && entry.to !== frame.id,
+    );
     if (!link) return;
     const seconds = Math.min(10, Math.max(0.1, Number(link.delay) || 0.6));
     timer = setTimeout(() => follow(link), seconds * 1000);
@@ -110,9 +136,62 @@ export function openPresent(startFrameId) {
       animate(previous, canvas, link);
     }
 
-    const nameNode = overlay.querySelector('.present-name');
-    if (nameNode) nameNode.textContent = `${frame.name} · ${index + 1} of ${frames.length}`;
+    renderOverlays(rect);
+    updateName();
     scheduleDelay();
+  }
+
+  function overlayBox(frame, position, rect) {
+    const scale = Math.min((rect.width * 0.82) / frame.w, (rect.height * 0.82) / frame.h, 1);
+    const width = Math.max(80, Math.round(frame.w * scale));
+    const height = Math.max(80, Math.round(frame.h * scale));
+
+    switch (position) {
+      case 'top-left':
+        return { x: MARGIN, y: MARGIN, width, height };
+      case 'top-center':
+        return { x: (rect.width - width) / 2, y: MARGIN, width, height };
+      case 'bottom-sheet':
+        return { x: 0, y: rect.height - height, width: rect.width, height };
+      default:
+        return { x: (rect.width - width) / 2, y: (rect.height - height) / 2, width, height };
+    }
+  }
+
+  function renderOverlays(rect) {
+    let host = stage.querySelector('.present-overlays');
+    if (!overlays.length) {
+      if (host) host.remove();
+      return;
+    }
+    if (!host) {
+      host = el('div', { class: 'present-overlays' });
+      stage.append(host);
+    }
+    host.innerHTML = '';
+
+    if (overlays.some((entry) => entry.link.dim !== false)) {
+      host.append(el('div', { class: 'present-scrim' }));
+    }
+
+    for (const entry of overlays) {
+      const box = overlayBox(entry.frame, entry.link.position || 'center', rect);
+      const canvas = renderFrameToCanvas(file, page, entry.frame, 2);
+      canvas.className = 'present-overlay';
+      canvas.style.left = `${box.x}px`;
+      canvas.style.top = `${box.y}px`;
+      canvas.style.width = `${box.width}px`;
+      canvas.style.height = `${box.height}px`;
+      host.append(canvas);
+    }
+  }
+
+  function updateName() {
+    const nameNode = overlay.querySelector('.present-name');
+    const frame = topFrame();
+    if (!nameNode || !frame) return;
+    const extra = overlays.length ? ` · overlay ${overlays.length}` : '';
+    nameNode.textContent = `${frame.name} · ${index + 1} of ${frames.length}${extra}`;
   }
 
   function animate(previous, next, link) {
@@ -163,6 +242,8 @@ export function openPresent(startFrameId) {
     setTimeout(() => previous.remove(), seconds * 1000 + 60);
   }
 
+  /* --------------------------------------------------------------- navigation */
+
   function go(nextIndex, link) {
     if (nextIndex < 0 || nextIndex >= frames.length) return;
     history.push(index);
@@ -170,7 +251,15 @@ export function openPresent(startFrameId) {
     draw(link);
   }
 
+  function closeTopOverlay() {
+    if (!overlays.length) return false;
+    overlays.pop();
+    draw(null);
+    return true;
+  }
+
   function back() {
+    if (closeTopOverlay()) return;
     clearTimeout(timer);
     if (history.length) {
       index = history.pop();
@@ -203,8 +292,31 @@ export function openPresent(startFrameId) {
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
     press = null;
-    if (Math.hypot(dx, dy) > 40) advanceDrag();
-    else advanceTap();
+
+    if (Math.hypot(dx, dy) > 40) {
+      advanceDrag();
+      return;
+    }
+
+    if (overlays.length) {
+      const top = overlays[overlays.length - 1];
+      const box = stage.getBoundingClientRect();
+      const rect = overlayBox(top.frame, top.link.position || 'center', {
+        width: box.width,
+        height: box.height,
+      });
+      const x = event.clientX - box.left;
+      const y = event.clientY - box.top;
+      const inside =
+        x >= rect.x && y >= rect.y && x <= rect.x + rect.width && y <= rect.y + rect.height;
+      if (!inside) {
+        overlays.pop();
+        draw(null);
+        return;
+      }
+    }
+
+    advanceTap();
   });
   overlay.addEventListener('touchstart', (event) => {
     if (event.touches && event.touches.length === 2) {

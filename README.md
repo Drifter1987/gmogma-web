@@ -51,7 +51,9 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
 - Version history: automatic versions plus named ones you save yourself, with
   previews and restore.
 - Present mode: full-screen frames, tap, drag or wait to advance along an
-  interaction with its own transition, two-finger tap or ← to go back.
+  interaction with its own transition, a frame opened as an overlay at a chosen
+  position over the one underneath (or a scrimmed tap outside closing it),
+  two-finger tap or ← to go back.
 
 **Export**
 

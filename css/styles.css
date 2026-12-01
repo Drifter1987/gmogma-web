@@ -2203,3 +2203,23 @@ button:focus-visible,
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
+
+
+/* ---- presenter overlays -------------------------------------------------- */
+.present-overlays {
+  position: absolute;
+  inset: 0;
+}
+
+.present-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.present-overlay {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
