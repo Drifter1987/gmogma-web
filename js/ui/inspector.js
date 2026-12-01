@@ -921,7 +921,18 @@ export function createInspector(container, options = {}) {
           : el('p', { class: 'insp-note', text: 'With rulers on, drag from a ruler to drop a guide.' }),
       ]),
       section('Pages', [
-        el('p', { class: 'insp-note', text: `${file.pages.length} page${file.pages.length === 1 ? '' : 's'} · ${page.layers.length} layers on this page` }),
+        el('p', {
+          class: 'insp-note',
+          text: `${file.pages.length} page${file.pages.length === 1 ? '' : 's'} · ${
+            Model.flatten(page.layers).length
+          } layer${Model.flatten(page.layers).length === 1 ? '' : 's'} on this page`,
+        }),
+        el('button', {
+          class: 'btn subtle wide',
+          type: 'button',
+          text: 'Add page',
+          onclick: () => store.addPage(),
+        }),
       ]),
     );
   }

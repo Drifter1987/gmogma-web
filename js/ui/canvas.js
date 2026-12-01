@@ -111,14 +111,14 @@ export function createCanvasController(options) {
 
   function fitBox(box, padding = 64) {
     if (!box || !box.w || !box.h) return;
-    const zoom = clamp(
-      Math.min((cssWidth - padding) / box.w, (cssHeight - padding) / box.h),
-      0.02,
-      4,
-    );
+    // Leave room under the artboard for the floating tool pill.
+    const gutter = 76;
+    const availableWidth = Math.max(80, cssWidth - padding);
+    const availableHeight = Math.max(80, cssHeight - padding - gutter);
+    const zoom = clamp(Math.min(availableWidth / box.w, availableHeight / box.h), 0.02, 4);
     view.zoom = zoom;
     view.x = cssWidth / 2 - (box.x + box.w / 2) * zoom;
-    view.y = cssHeight / 2 - (box.y + box.h / 2) * zoom;
+    view.y = padding / 2 + availableHeight / 2 - (box.y + box.h / 2) * zoom;
     redraw();
     notifyView();
   }

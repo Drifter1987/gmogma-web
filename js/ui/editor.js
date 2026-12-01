@@ -86,7 +86,7 @@ export function mountEditor(root) {
     undoBtn,
     redoBtn,
     zoomChip,
-    iconButton('present', { title: 'Present', onClick: () => startPresent() }),
+    iconButton('present', { title: 'Present', className: 'wide-only', onClick: () => startPresent() }),
     inspectorToggle,
     iconButton('more', { title: 'More', onClick: (event) => openFileMenu(event) }),
   ]);
@@ -129,6 +129,11 @@ export function mountEditor(root) {
     if (target) target.classList.toggle('open');
     const open = !!(target && target.classList.contains('open'));
     scrim.classList.toggle('show', open);
+    // A drawer that closes with focus still inside it can pull the stage's
+    // scroll offset along with it, so drop focus and reset the scroll.
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    stage.scrollLeft = 0;
+    stage.scrollTop = 0;
   }
 
   /* -------------------------------------------------------------------- tools */
@@ -166,7 +171,7 @@ export function mountEditor(root) {
     const file = store.activeFile();
     if (!file) return;
     titleNode.textContent = file.name;
-    titleNode.title = 'Rename file';
+    titleNode.title = `${file.name} — tap to rename`;
     undoBtn.disabled = !store.canUndo();
     redoBtn.disabled = !store.canRedo();
     zoomChip.textContent = `${Math.round(store.state.view.zoom * 100)}%`;
@@ -250,6 +255,7 @@ export function mountEditor(root) {
           icon: 'comment',
           onSelect: () => openCommentsSheet((x, y) => canvasCtl.centerOnPagePoint(x, y)),
         },
+        { label: 'Present', icon: 'present', onSelect: () => startPresent() },
         { separator: true },
         {
           label: 'Export page as PDF',

@@ -190,7 +190,7 @@ function seedWelcome(file) {
     ] },
     shadow: { enabled: true, x: 0, y: 12, blur: 24, color: '#00000088' },
   });
-  frame.children.push(card, dot, title, body);
+  frame.children.push(dot, card, title, body);
   frame.autoLayout = { ...frame.autoLayout, enabled: false };
 }
 

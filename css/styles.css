@@ -34,6 +34,7 @@ html,
 body {
   height: 100%;
   margin: 0;
+  overflow: hidden;
 }
 
 body {
@@ -118,6 +119,18 @@ select {
 .ico:hover {
   background: rgba(255, 255, 255, 0.07);
   color: var(--text);
+}
+
+.ico:focus {
+  outline: none;
+}
+
+.ico:focus-visible,
+.btn:focus-visible,
+.tool:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--iris-2);
+  outline-offset: 2px;
 }
 
 .ico.is-active {
@@ -731,6 +744,7 @@ kbd {
   flex: 1;
   min-height: 0;
   display: flex;
+  overflow: hidden;
 }
 
 .canvas-host {
@@ -1928,12 +1942,13 @@ kbd {
 @media (max-width: 999px) {
   .layers-panel,
   .inspector-panel {
-    position: absolute;
-    top: 0;
+    position: fixed;
+    top: calc(52px + env(safe-area-inset-top));
     bottom: 0;
     z-index: 40;
     width: min(88vw, 330px);
-    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+    visibility: hidden;
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.26s;
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
   }
 
@@ -1947,21 +1962,22 @@ kbd {
     right: 0;
     transform: translateX(101%);
     border-left: 1px solid var(--line-strong);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
   }
 
   .layers-panel.open,
   .inspector-panel.open {
     transform: none;
-  }
-
-  .inspector-panel {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
+    visibility: visible;
   }
 
   .scrim {
     display: block;
-    position: absolute;
-    inset: 0;
+    position: fixed;
+    top: calc(52px + env(safe-area-inset-top));
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 35;
     background: rgba(0, 0, 0, 0.45);
     opacity: 0;
@@ -1975,7 +1991,47 @@ kbd {
   }
 
   .file-title {
-    max-width: 34vw;
+    max-width: 46vw;
+  }
+}
+
+@media (max-width: 540px) {
+  .wide-only {
+    display: none !important;
+  }
+
+  .topbar {
+    gap: 1px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .topbar .ico {
+    width: 30px;
+    height: 30px;
+  }
+
+  .topbar-spacer {
+    display: none;
+  }
+
+  .file-title {
+    padding: 6px 8px;
+    font-size: 13.5px;
+    max-width: none;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tool-pill {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: min(92vw, 420px);
+  }
+
+  .tool {
+    width: 36px;
+    height: 36px;
   }
 }
 
