@@ -763,35 +763,117 @@ export function createInspector(container, options = {}) {
           ])
         : null;
 
+    const TRIGGERS = [
+      { label: 'Click', value: 'click' },
+      { label: 'Drag', value: 'drag' },
+      { label: 'After delay', value: 'delay' },
+    ];
+    const TRANSITIONS = [
+      { label: 'Instant', value: 'instant' },
+      { label: 'Dissolve', value: 'dissolve' },
+      { label: 'Slide left', value: 'slide-left' },
+      { label: 'Slide right', value: 'slide-right' },
+      { label: 'Slide up', value: 'slide-up' },
+      { label: 'Slide down', value: 'slide-down' },
+      { label: 'Push', value: 'push' },
+      { label: 'Move in', value: 'move-in' },
+    ];
+    const EASINGS = [
+      { label: 'Linear', value: 'linear' },
+      { label: 'Ease in', value: 'ease-in' },
+      { label: 'Ease out', value: 'ease-out' },
+      { label: 'Ease both', value: 'ease-in-out' },
+    ];
+
+    function linkById(id) {
+      const file = store.activeFile();
+      return ((file && file.links) || []).find((entry) => entry.id === id) || {};
+    }
+
+    function patchLink(id, values) {
+      store.setInteractionOptions(id, values);
+      if (options.onLinksChanged) options.onLinksChanged();
+      refresh();
+    }
+
     function interactionRow(link) {
+      const live = linkById(link.id);
       return el('div', { class: 'proto-row', dataset: { link: link.id } }, [
-        el('button', {
-          class: 'proto-grip',
-          type: 'button',
-          'aria-label': 'Drag to reorder',
-          onpointerdown: (event) => startInteractionDrag(event, link.id),
-        }, [icon('more', 13)]),
-        el('span', { class: 'proto-trigger', text: link.trigger === 'click' ? 'Click' : link.trigger }),
-        selectField(
-          `link-${link.id}`,
-          interactionTargets.map((frame) => ({ label: frame.name, value: frame.id })),
-          link.to,
-          (value) => {
-            if (!value) return;
-            store.setInteractionTarget(link.id, value);
-            if (options.onLinksChanged) options.onLinksChanged();
-            refresh();
-          },
-        ),
-        iconButton('trash', {
-          title: 'Remove interaction',
-          size: 14,
-          onClick: () => {
-            store.removeInteraction(link.id);
-            if (options.onLinksChanged) options.onLinksChanged();
-            refresh();
-          },
-        }),
+        el('div', { class: 'proto-line' }, [
+          el('button', {
+            class: 'proto-grip',
+            type: 'button',
+            'aria-label': 'Drag to reorder',
+            onpointerdown: (event) => startInteractionDrag(event, link.id),
+          }, [icon('more', 13)]),
+          selectField(
+            `trigger-${link.id}`,
+            TRIGGERS,
+            live.trigger || 'click',
+            (value) => patchLink(link.id, { trigger: value }),
+          ),
+          selectField(
+            `to-${link.id}`,
+            interactionTargets.map((frame) => ({ label: frame.name, value: frame.id })),
+            live.to,
+            (value) => {
+              if (!value) return;
+              store.setInteractionTarget(link.id, value);
+              if (options.onLinksChanged) options.onLinksChanged();
+              refresh();
+            },
+          ),
+          iconButton('trash', {
+            title: 'Remove interaction',
+            size: 14,
+            onClick: () => {
+              store.removeInteraction(link.id);
+              if (options.onLinksChanged) options.onLinksChanged();
+              refresh();
+            },
+          }),
+        ]),
+        el('div', { class: 'proto-line' }, [
+          selectField(
+            `transition-${link.id}`,
+            TRANSITIONS,
+            live.transition || 'instant',
+            (value) => patchLink(link.id, { transition: value }),
+          ),
+          num(
+            `duration-${link.id}`,
+            'Sec',
+            () => Number((linkById(link.id).duration || 0.3).toFixed(1)),
+            (value, commit) => {
+              const patch = { duration: Math.min(2, Math.max(0.1, value)) };
+              if (commit) patchLink(link.id, patch);
+              else store.setInteractionOptions(link.id, patch, { live: true });
+            },
+            { step: 0.1, min: 0.1, max: 2 },
+          ),
+          selectField(
+            `easing-${link.id}`,
+            EASINGS,
+            live.easing || 'ease-out',
+            (value) => patchLink(link.id, { easing: value }),
+          ),
+        ]),
+        live.trigger === 'delay'
+          ? el('div', { class: 'proto-line' }, [
+              el('span', { class: 'insp-label', text: 'Delay' }),
+              num(
+                `delay-${link.id}`,
+                'Sec',
+                () => Number((linkById(link.id).delay || 0.6).toFixed(1)),
+                (value, commit) => {
+                  const patch = { delay: Math.min(10, Math.max(0.1, value)) };
+                  if (commit) patchLink(link.id, patch);
+                  else store.setInteractionOptions(link.id, patch, { live: true });
+                },
+                { step: 0.1, min: 0.1, max: 10 },
+              ),
+            ])
+          : null,
       ]);
     }
 

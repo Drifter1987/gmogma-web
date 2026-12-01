@@ -38,8 +38,9 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
   image fills with crop and mode; strokes with solid or dashed styles and
   round or square caps; drop shadows and layer blur; typography with family,
   weight, size, line height, tracking and three sizing modes; auto layout for
-  frames; prototype interactions (several per frame, reordered by dragging);
-  export controls; reusable colour and text styles.
+  frames; prototype interactions — several per frame, reordered by dragging,
+  each with a click, drag or delayed trigger and a dissolve, slide, push or
+  move-in transition; export controls; reusable colour and text styles.
 - A shared colour palette: colours saved and named in Settings, then applied to
   the selection from the inspector of any file.
 - Undo and redo across every action, coalesced so one drag is one step.
@@ -49,8 +50,8 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
 - Comments: numbered pins, threads with replies, resolve and reopen.
 - Version history: automatic versions plus named ones you save yourself, with
   previews and restore.
-- Present mode: full-screen frames, tap to advance along a prototype link,
-  two-finger tap or ← to go back.
+- Present mode: full-screen frames, tap, drag or wait to advance along an
+  interaction with its own transition, two-finger tap or ← to go back.
 
 **Export**
 
@@ -118,7 +119,7 @@ file
 ├── images        { id: dataUrl }         (image fills, downscaled on import)
 ├── styles[]      colour and text styles
 ├── guides[]      ruler guides
-├── links[]       prototype links between frames
+├── links[]       prototype interactions with trigger and transition
 ├── comments[]    pins with message threads
 └── versions[]    snapshots, capped at 30
 ```

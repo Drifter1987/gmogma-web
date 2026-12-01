@@ -1082,17 +1082,45 @@ function normalizeLinks(file) {
   for (const link of file.links) {
     if (!link.id) link.id = uid('link');
     if (!link.trigger) link.trigger = 'click';
+    if (link.delay == null) link.delay = 0.6;
+    if (!link.transition) link.transition = 'instant';
+    if (link.duration == null) link.duration = 0.3;
+    if (!link.easing) link.easing = 'ease-out';
   }
 }
 
 export function addInteraction(fromId, toId) {
   const file = activeFile();
   if (!file || !toId) return null;
-  const link = { id: uid('link'), from: fromId, to: toId, trigger: 'click' };
+  const link = {
+    id: uid('link'),
+    from: fromId,
+    to: toId,
+    trigger: 'click',
+    delay: 0.6,
+    transition: 'instant',
+    duration: 0.3,
+    easing: 'ease-out',
+  };
   commit('Add interaction', () => {
     file.links = [...(file.links || []), link];
   });
   return link;
+}
+
+export function setInteractionOptions(id, patch, options = {}) {
+  const file = activeFile();
+  if (!file) return;
+  const apply = () => {
+    const link = (file.links || []).find((entry) => entry.id === id);
+    if (link) Object.assign(link, patch);
+  };
+  if (options.live) {
+    apply();
+    touch();
+    return;
+  }
+  commit('Change interaction', apply);
 }
 
 export function setInteractionTarget(id, toId) {
