@@ -4,6 +4,7 @@
  */
 import {
   findLayer,
+  layerPath,
   TYPE_GLYPH,
   isContainer,
 } from './model.js';
@@ -882,6 +883,57 @@ export function renderFrameToCanvas(file, page, frame, scale = 2) {
     ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
   }
   drawOne(ctx, target, file, { page });
+  return canvas;
+}
+
+/* ------------------------------------------------------- exporting selections */
+
+/**
+ * The outermost layers of a selection, plus the box that just holds them.
+ * A layer whose parent is selected too is left out, so nothing is drawn twice.
+ */
+export function selectionBox(page, layers) {
+  const list = (layers || []).filter((layer) => layer && layer.visible);
+  if (!list.length) return null;
+  const selected = new Set(list.map((layer) => layer.id));
+  const roots = list.filter((layer) => {
+    const path = page ? layerPath(page, layer.id) : [];
+    return !path.slice(0, -1).some((ancestor) => selected.has(ancestor.id));
+  });
+  if (!roots.length) return null;
+  const label = roots.length === 1 ? roots[0].name : `${roots.length} layers`;
+  return { roots, box: boundsOfLayers(roots), label };
+}
+
+/**
+ * Any selection — shapes, groups, notes or a mix — rendered into an image cut to
+ * its own edges. A layer nested in a clipping frame is clipped by that frame, so
+ * the image looks exactly like the canvas does.
+ */
+export function renderSelectionToCanvas(file, page, layers, scale = 2) {
+  const target = selectionBox(page, layers);
+  if (!target) return null;
+  const { box, roots } = target;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(box.w * scale));
+  canvas.height = Math.max(1, Math.round(box.h * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.translate(-box.x, -box.y);
+
+  for (const layer of roots) {
+    const ancestors = layerPath(page, layer.id).slice(0, -1);
+    ctx.save();
+    for (const ancestor of ancestors) {
+      if (!ancestor.clipContent) continue;
+      ctx.beginPath();
+      ctx.rect(ancestor.x, ancestor.y, ancestor.w, ancestor.h);
+      ctx.clip();
+    }
+    drawOne(ctx, layer, file, { page });
+    ctx.restore();
+  }
   return canvas;
 }
 

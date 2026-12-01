@@ -51,6 +51,8 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
 
 - Any frame as PNG or JPEG at 1×, 2× or 3×, through the browser share sheet or
   a download.
+- Any selection — shapes, groups, notes or a mix — as PNG, JPEG or a single-page
+  PDF, rendered at its own bounds and cut to its edges.
 - Every frame on a page as a single multi-page PDF.
 
 ## Getting started

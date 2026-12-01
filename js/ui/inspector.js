@@ -17,7 +17,13 @@ import * as store from '../state/store.js';
 import * as Model from '../core/model.js';
 import * as Geo from '../core/geometry.js';
 import * as TextMod from '../core/text.js';
-import { exportFrameBlob, exportPagePDFBlob, shareOrDownload, collectFrames } from '../core/export.js';
+import {
+  exportFrameBlob,
+  exportPagePDFBlob,
+  exportSelectionBlob,
+  shareOrDownload,
+  collectFrames,
+} from '../core/export.js';
 import { pickImage } from './media.js';
 import { formatBytes } from '../core/utils.js';
 
@@ -727,13 +733,21 @@ export function createInspector(container, options = {}) {
         : null;
 
     /* ---- export */
-    const exportFrame = frameLayer || frames[0];
-    const exportSection = exportFrame
+    const exportTargets = layers.length ? layers : (frames[0] ? [frames[0]] : []);
+    const exportSingle = exportTargets.length === 1 ? exportTargets[0] : null;
+    const exportScale = (file.exportSettings || {}).scale || 2;
+    const exportFormat = (file.exportSettings || {}).format || 'png';
+    const exportTitle = exportSingle
+      ? exportSingle.type === 'frame'
+        ? 'Export frame'
+        : `Export ${exportSingle.name}`
+      : `Export ${exportTargets.length} layers`;
+    const exportSection = exportTargets.length
       ? section('Export', [
           row(
             el('div', { class: 'seg' }, [1, 2, 3].map((scale) =>
               el('button', {
-                class: `seg-btn ${(file.exportSettings.scale || 2) === scale ? 'is-active' : ''}`,
+                class: `seg-btn ${exportScale === scale ? 'is-active' : ''}`,
                 type: 'button',
                 text: `${scale}×`,
                 onclick: () => {
@@ -742,11 +756,11 @@ export function createInspector(container, options = {}) {
                 },
               }),
             )),
-            el('div', { class: 'seg' }, ['png', 'jpeg'].map((format) =>
+            el('div', { class: 'seg' }, ['png', 'jpeg', 'pdf'].map((format) =>
               el('button', {
-                class: `seg-btn ${(file.exportSettings.format || 'png') === format ? 'is-active' : ''}`,
+                class: `seg-btn ${exportFormat === format ? 'is-active' : ''}`,
                 type: 'button',
-                text: format === 'png' ? 'PNG' : 'JPEG',
+                text: format.toUpperCase(),
                 onclick: () => {
                   store.setExportSettings({ format });
                   refresh();
@@ -757,15 +771,21 @@ export function createInspector(container, options = {}) {
           el('button', {
             class: 'btn primary wide',
             type: 'button',
-            text: 'Export frame',
+            text: exportTitle,
             onclick: async () => {
-              const settings = store.activeFile().exportSettings || {};
-              const result = await exportFrameBlob(file, page, exportFrame, {
-                scale: settings.scale || 2,
-                format: settings.format || 'png',
-              });
+              const picks = store.activeFile().exportSettings || {};
+              const scale = picks.scale || 2;
+              const format = picks.format || 'png';
+              const wholeFrame = exportSingle && exportSingle.type === 'frame' && format !== 'pdf';
+              const result = wholeFrame
+                ? await exportFrameBlob(file, page, exportSingle, { scale, format })
+                : await exportSelectionBlob(file, page, exportTargets, { scale, format });
+              if (!result) {
+                toast('Nothing to export');
+                return;
+              }
               await shareOrDownload(result.blob, result.name);
-              toast(`Exported ${result.width} × ${result.height} ${(settings.format || 'png').toUpperCase()}`);
+              toast(`Exported ${result.width} × ${result.height} ${format.toUpperCase()}`);
             },
           }),
           el('button', {

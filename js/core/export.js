@@ -2,7 +2,7 @@
  * Exporting: PNG, JPEG and multi-page PDF. The PDF writer is deliberately tiny
  * — it embeds one JPEG per page, which is all a design export needs.
  */
-import { renderFrameToCanvas } from './render.js';
+import { renderFrameToCanvas, renderSelectionToCanvas, selectionBox } from './render.js';
 import { base64ToBytes } from './utils.js';
 
 function safeName(value) {
@@ -49,6 +49,49 @@ export async function exportFrameBlob(file, page, frame, options = {}) {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.92));
   const name = `${safeName(file.name)}-${safeName(frame.name)}.${format === 'jpeg' ? 'jpg' : 'png'}`;
   return { blob, name, width: canvas.width, height: canvas.height };
+}
+
+/**
+ * Any selection — shapes, groups, notes or a mix — as one image cut to its own
+ * edges, or as a single-page PDF of that image at its own size.
+ */
+export async function exportSelectionBlob(file, page, layers, options = {}) {
+  const scale = options.scale || 2;
+  const format = options.format || 'png';
+  const target = selectionBox(page, layers);
+  if (!target) return null;
+
+  const canvas = renderSelectionToCanvas(file, page, layers, scale);
+  if (!canvas) return null;
+
+  const base = `${safeName(file.name)}-${safeName(target.label)}`;
+
+  if (format === 'pdf') {
+    const blob = pdfFromPages([
+      {
+        width: Math.max(1, target.box.w),
+        height: Math.max(1, target.box.h),
+        pixelWidth: canvas.width,
+        pixelHeight: canvas.height,
+        image: encodeJpeg(canvas),
+      },
+    ]);
+    return {
+      blob,
+      name: `${base}.pdf`,
+      width: Math.round(target.box.w),
+      height: Math.round(target.box.h),
+    };
+  }
+
+  const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.92));
+  return {
+    blob,
+    name: `${base}.${format === 'jpeg' ? 'jpg' : 'png'}`,
+    width: canvas.width,
+    height: canvas.height,
+  };
 }
 
 /* ----------------------------------------------------------------------- PDF */
