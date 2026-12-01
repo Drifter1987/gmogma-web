@@ -135,12 +135,24 @@ export function openSettingsSheet() {
   };
 
   const storageRow = el('p', { class: 'insp-note', text: 'Measuring…' });
-  storageEstimate().then(({ usage, quota }) => {
+
+  function refreshStorage() {
     const files = store.state.files.length;
     const footprint = store.state.files.reduce((sum, file) => sum + fileFootprint(file), 0);
-    storageRow.textContent = `${files} file${files === 1 ? '' : 's'} · ${formatBytes(footprint)} of designs${
-      usage ? ` · ${formatBytes(usage)} used on this device` : ''
-    }${quota ? ` of ${formatBytes(quota)} available` : ''}`;
+    const summary = `${files} file${files === 1 ? '' : 's'} · ${formatBytes(footprint)} of designs`;
+    storageRow.textContent = summary;
+    storageEstimate().then(({ usage, quota }) => {
+      if (!usage && !quota) return;
+      storageRow.textContent = `${summary}${usage ? ` · ${formatBytes(usage)} used on this device` : ''}${
+        quota ? ` of ${formatBytes(quota)} available` : ''
+      }`;
+    });
+  }
+  refreshStorage();
+
+  // Emptying the Trash drops the figure while the sheet stays open.
+  const unsubscribeStorage = store.subscribe((reason) => {
+    if (reason === 'files') refreshStorage();
   });
 
   const body = el('div', { class: 'stack' }, [
@@ -216,7 +228,7 @@ export function openSettingsSheet() {
     el('p', { class: 'insp-note center', text: 'gmogma web · version 1.0' }),
   ]);
 
-  return openSheet({ title: 'Settings', body, size: 'md' });
+  return openSheet({ title: 'Settings', body, size: 'md', onClose: () => unsubscribeStorage() });
 }
 
 /* ----------------------------------------------------------------- shortcuts */

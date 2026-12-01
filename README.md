@@ -16,6 +16,7 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
 - Search across file names *and* the text inside every layer.
 - Live thumbnails rendered from the design itself; rename, duplicate, star,
   trash, restore and delete from a long-press menu.
+- Trash holds deleted files until you restore one or empty the whole of it.
 - Two kinds of file: **Design** and **Board**.
 
 **Editor**

@@ -336,10 +336,19 @@ export function deleteFileForever(id) {
 }
 
 export function emptyTrash() {
-  const ids = state.files.filter((f) => f.trashed).map((f) => f.id);
-  state.files = state.files.filter((f) => !f.trashed);
-  ids.forEach((id) => Persist.removeFileRecord(id));
+  const removed = state.files.filter((file) => file.trashed);
+  if (!removed.length) return 0;
+
+  const ids = removed.map((file) => file.id);
+  state.files = state.files.filter((file) => !file.trashed);
+  for (const id of ids) {
+    state.history.delete(id);
+    state.dirty.delete(id);
+    Persist.removeFileRecord(id);
+  }
+  if (state.fileId && ids.includes(state.fileId)) closeFile();
   emit('files');
+  return removed.length;
 }
 
 export function openFile(id) {

@@ -31,6 +31,7 @@ export function mountHome(root) {
   let listNode = null;
   let countNode = null;
   let searchInput = null;
+  let trashButton = null;
   const tabButtons = new Map();
   let lastMenuAt = 0;
 
@@ -47,6 +48,27 @@ export function mountHome(root) {
     for (const [value, button] of tabButtons) {
       button.classList.toggle('is-active', store.state.ui.tab === value);
     }
+  }
+
+  /** The Empty Trash button belongs to the Trash view, and only while it has files. */
+  function syncTrashButton() {
+    if (!trashButton) return;
+    const showing = store.state.ui.tab === 'trash' && store.state.files.some((file) => file.trashed);
+    trashButton.style.display = showing ? '' : 'none';
+  }
+
+  async function emptyTrashNow() {
+    const count = store.state.files.filter((file) => file.trashed).length;
+    if (!count) return;
+    const ok = await confirmDialog({
+      title: 'Empty the Trash?',
+      message: `${pluralize(count, 'file')} will be deleted for good. This can’t be undone.`,
+      confirmLabel: 'Empty Trash',
+      danger: true,
+    });
+    if (!ok) return;
+    const removed = store.emptyTrash();
+    toast(`Deleted ${pluralize(removed, 'file')} for good`);
   }
 
   function build() {
@@ -106,10 +128,20 @@ export function mountHome(root) {
       onClick: (event) => sortMenu(event),
     });
 
+    trashButton = el('button', {
+      class: 'btn danger',
+      type: 'button',
+      text: 'Empty Trash',
+      onclick: emptyTrashNow,
+    });
+
     const toolbar = el('div', { class: 'home-toolbar' }, [
-      el('div', { class: 'toolbar-row' }, [tabs, el('div', { class: 'toolbar-right' }, [sortButton, layoutButton])]),
+      el('div', { class: 'toolbar-row' }, [
+        tabs,
+        el('div', { class: 'toolbar-right' }, [sortButton, layoutButton]),
+      ]),
       el('div', { class: 'search-wrap' }, [icon('search', 16), searchInput]),
-      (countNode = el('p', { class: 'result-count' })),
+      el('div', { class: 'toolbar-row' }, [(countNode = el('p', { class: 'result-count' })), trashButton]),
     ]);
 
     listNode = el('main', { class: `file-list layout-${store.state.ui.layout}` });
@@ -126,6 +158,7 @@ export function mountHome(root) {
 
   function renderList() {
     if (!listNode) return;
+    syncTrashButton();
     listNode.className = `file-list layout-${store.state.ui.layout}`;
     listNode.innerHTML = '';
     const query = (store.state.ui.query || '').trim();
