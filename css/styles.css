@@ -2142,3 +2142,64 @@ button:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+
+/* ---- batch export -------------------------------------------------------- */
+.batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.batch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.batch-row.is-on {
+  border-color: var(--iris);
+}
+
+.batch-check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  color: #fff;
+}
+
+.batch-row.is-on .batch-check {
+  background: var(--iris);
+  border-color: var(--iris);
+}
+
+.batch-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.batch-name {
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-size {
+  font-size: 11px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}

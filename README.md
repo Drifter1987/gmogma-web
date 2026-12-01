@@ -60,6 +60,8 @@ folder over HTTP and it runs; your files are kept in IndexedDB on the device.
 - Any selection — shapes, groups, notes or a mix — as PNG, JPEG or a single-page
   PDF, rendered at its own bounds and cut to its edges.
 - Every frame on a page as a single multi-page PDF.
+- Several layers at once: pick them in a sheet with one scale and format for
+  the lot, then share them together or save each of them.
 
 ## Getting started
 

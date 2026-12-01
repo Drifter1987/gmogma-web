@@ -15,6 +15,7 @@ import {
 import * as store from '../state/store.js';
 import * as Model from '../core/model.js';
 import { renderVersionPreview } from '../core/render.js';
+import { exportSelectionBlob, shareFiles } from '../core/export.js';
 import { formatDate, formatAgo, formatBytes } from '../core/utils.js';
 import { storageEstimate, fileFootprint } from '../state/persistence.js';
 
@@ -229,6 +230,125 @@ export function openSettingsSheet() {
   ]);
 
   return openSheet({ title: 'Settings', body, size: 'md', onClose: () => unsubscribeStorage() });
+}
+
+/* ------------------------------------------------------------- batch export */
+
+export function openBatchExportSheet() {
+  const file = store.activeFile();
+  const page = store.activePage();
+  if (!file || !page) return null;
+
+  const items = [];
+  const collect = (layers) => {
+    for (const layer of layers || []) {
+      if (!layer.visible) continue;
+      items.push(layer);
+      if (layer.children && layer.children.length) collect(layer.children);
+    }
+  };
+  collect(page.layers);
+  if (!items.length) {
+    toast('Nothing to export yet');
+    return null;
+  }
+
+  const saved = file.batchExport || {};
+  const defaults = file.exportSettings || {};
+  let scale = saved.scale || defaults.scale || 2;
+  let format = saved.format || defaults.format || 'png';
+  const chosen = new Set(
+    saved.ids && saved.ids.length
+      ? saved.ids.filter((id) => items.some((item) => item.id === id))
+      : items.filter((item) => item.type === 'frame').map((item) => item.id),
+  );
+
+  const list = el('div', { class: 'batch-list' });
+  const summary = el('p', { class: 'insp-note center' });
+  const exportBtn = el('button', { class: 'btn primary wide', type: 'button', onclick: () => run() });
+
+  function updateFooter() {
+    const count = chosen.size;
+    exportBtn.textContent = count === 1 ? 'Export 1 layer' : `Export ${count} layers`;
+    exportBtn.disabled = !count;
+    summary.textContent = `${format.toUpperCase()} · ${scale}×`;
+  }
+
+  function renderList() {
+    list.innerHTML = '';
+    for (const item of items) {
+      const on = chosen.has(item.id);
+      list.append(
+        el('button', {
+          class: `batch-row ${on ? 'is-on' : ''}`,
+          type: 'button',
+          'aria-pressed': String(on),
+          onclick: () => {
+            if (on) chosen.delete(item.id);
+            else chosen.add(item.id);
+            renderList();
+            updateFooter();
+          },
+        }, [
+          el('span', { class: 'batch-check' }, on ? [icon('check', 12)] : []),
+          el('span', { class: 'batch-text' }, [
+            el('span', { class: 'batch-name', text: item.name }),
+            el('span', { class: 'batch-size', text: `${Math.round(item.w)} × ${Math.round(item.h)}` }),
+          ]),
+        ]),
+      );
+    }
+  }
+
+  async function run() {
+    const picked = items.filter((item) => chosen.has(item.id));
+    if (!picked.length) return;
+    toast(`Exporting ${picked.length}…`);
+
+    const files = [];
+    for (const item of picked) {
+      const result = await exportSelectionBlob(store.activeFile(), page, [item], { scale, format });
+      if (result) files.push(new File([result.blob], result.name, { type: result.blob.type }));
+    }
+    if (!files.length) {
+      toast('Nothing to export');
+      return;
+    }
+
+    await shareFiles(files);
+    store.updateBatchExport({ ids: [...chosen], scale, format });
+    const total = files.reduce((sum, entry) => sum + entry.size, 0);
+    toast(`Exported ${files.length} ${files.length === 1 ? 'layer' : 'layers'} · ${formatBytes(total)}`);
+  }
+
+  const segRow = (labelText, values, current, onPick, text) => el('div', { class: 'insp-row between' }, [
+    el('span', { class: 'insp-label', text: labelText }),
+    el('div', { class: 'seg' }, values.map((value) =>
+      el('button', {
+        class: `seg-btn ${current === value ? 'is-active' : ''}`,
+        type: 'button',
+        text: text(value),
+        onclick: (event) => {
+          onPick(value);
+          for (const node of event.currentTarget.parentElement.children) node.classList.remove('is-active');
+          event.currentTarget.classList.add('is-active');
+          updateFooter();
+        },
+      }),
+    )),
+  ]);
+
+  const body = el('div', { class: 'stack' }, [
+    segRow('Scale', [1, 2, 3], scale, (value) => { scale = value; }, (value) => `${value}×`),
+    segRow('Format', ['png', 'jpeg', 'pdf'], format, (value) => { format = value; }, (value) => value.toUpperCase()),
+    list,
+    exportBtn,
+    summary,
+  ]);
+
+  renderList();
+  updateFooter();
+  return openSheet({ title: 'Export layers', body, size: 'md' });
 }
 
 /* ----------------------------------------------------------------- shortcuts */

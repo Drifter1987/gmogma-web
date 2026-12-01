@@ -26,6 +26,7 @@ import {
   openFindSheet,
   openCommentThread,
   openCommentsSheet,
+  openBatchExportSheet,
 } from './dialogs.js';
 import { exportPagePDFBlob, shareOrDownload } from '../core/export.js';
 import { isTypingTarget, formatBytes } from '../core/utils.js';
@@ -263,6 +264,7 @@ export function mountEditor(root) {
             toast(`Exported ${result.pageCount} page PDF · ${formatBytes(result.blob.size)}`);
           },
         },
+        { label: 'Batch export…', icon: 'export', onSelect: () => openBatchExportSheet() },
         { label: 'Settings', icon: 'gear', onSelect: () => openSettingsSheet() },
         { label: 'Keyboard shortcuts', icon: 'keyboard', onSelect: () => openShortcutsSheet() },
         { separator: true },

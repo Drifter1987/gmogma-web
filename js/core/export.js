@@ -214,6 +214,31 @@ export async function shareOrDownload(blob, name) {
   return 'downloaded';
 }
 
+/** Hand several files over at once, or save each of them in turn. */
+export async function shareFiles(files) {
+  if (!files.length) return 'none';
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try {
+      await navigator.share({ files });
+      return 'shared';
+    } catch (err) {
+      if (err && err.name === 'AbortError') return 'cancelled';
+    }
+  }
+  for (const file of files) {
+    const url = URL.createObjectURL(file);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = file.name;
+    anchor.rel = 'noopener';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  return 'downloaded';
+}
+
 /** Copy the selected frame as a PNG to the clipboard, when the browser allows it. */
 export async function copyFrameToClipboard(file, page, frame, scale = 2) {
   const canvas = renderFrameToCanvas(file, page, frame, scale);

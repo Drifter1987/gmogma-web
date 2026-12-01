@@ -885,6 +885,15 @@ export function setExportSettings(patch) {
   emit('settings');
 }
 
+/** What the batch export sheet had picked, so the next visit starts there. */
+export function updateBatchExport(patch) {
+  const file = activeFile();
+  if (!file) return;
+  file.batchExport = { ...(file.batchExport || {}), ...patch };
+  scheduleSave(file);
+  emit('settings');
+}
+
 /* ------------------------------------------------------------------- guides */
 
 export function addGuide(axis, pos) {
