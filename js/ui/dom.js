@@ -128,7 +128,7 @@ let toastHost = null;
 
 export function toast(message, options = {}) {
   if (!toastHost) {
-    toastHost = el('div', { class: 'toast-host' });
+    toastHost = el('div', { class: 'toast-host', role: 'status', 'aria-live': 'polite' });
     document.body.append(toastHost);
   }
   const node = el('div', { class: `toast ${options.tone || ''}`, text: message });
@@ -145,14 +145,23 @@ export function toast(message, options = {}) {
 export function openSheet(options) {
   const { title, subtitle, body, actions = [], size = 'md', onClose: onCloseCb } = options;
   const overlay = el('div', { class: 'overlay' });
-  const panel = el('div', { class: `sheet sheet-${size}` });
+  const panel = el('div', {
+    class: `sheet sheet-${size}`,
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-label': title,
+  });
   let closed = false;
+  const previousFocus = document.activeElement;
 
   const close = () => {
     if (closed) return;
     closed = true;
     overlay.classList.remove('in');
     setTimeout(() => overlay.remove(), 220);
+    if (previousFocus && typeof previousFocus.focus === 'function') {
+      previousFocus.focus({ preventScroll: true });
+    }
     if (onCloseCb) onCloseCb();
   };
 
@@ -177,8 +186,28 @@ export function openSheet(options) {
     },
     { once: false },
   );
+  overlay.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const items = [...panel.querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((node) => !node.disabled && node.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
   document.body.append(overlay);
-  requestAnimationFrame(() => overlay.classList.add('in'));
+  requestAnimationFrame(() => {
+    overlay.classList.add('in');
+    const firstField = panel.querySelector('input, select, textarea');
+    if (firstField && typeof firstField.focus === 'function') firstField.focus({ preventScroll: true });
+  });
   return { close, panel };
 }
 
@@ -361,6 +390,7 @@ export function numberField(options) {
   const input = el('input', {
     class: 'num-input',
     type: 'number',
+    'aria-label': label || null,
     value: Number.isFinite(value) ? Math.round(value * 100) / 100 : '',
     step,
     inputmode: 'decimal',

@@ -23,6 +23,10 @@ const DIRECTION = {
   'slide-down': [0, 1],
 };
 
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
 export function openPresent(startFrameId) {
   const file = store.activeFile();
   const page = store.activePage();
@@ -114,7 +118,7 @@ export function openPresent(startFrameId) {
   function animate(previous, next, link) {
     const transition = (link && link.transition) || 'instant';
     if (!previous) return;
-    if (!next || transition === 'instant') {
+    if (!next || transition === 'instant' || prefersReducedMotion()) {
       previous.remove();
       return;
     }
